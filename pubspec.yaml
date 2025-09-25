@@ -93,17 +93,17 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
   
-  # fonts:
-  #   - family: Poppins
-  #     fonts:
-  #       - asset: assets/fonts/Poppins-Light.ttf
-  #         weight: 300
-  #       - asset: assets/fonts/Poppins-LightItalic.ttf
-  #         weight: 300
-  #         style: italic
-  #       - asset: assets/fonts/Poppins-Regular.ttf
-  #         weight: 400
-  #       - asset: assets/fonts/Poppins-Medium.ttf
-  #         weight: 500
-  #       - asset: assets/fonts/Poppins-Bold.ttf
-  #         weight: 700
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/assets/fonts/Poppins-Light.ttf
+          weight: 300
+        - asset: assets/fonts/assets/fonts/Poppins-LightItalic.ttf
+          weight: 300
+          style: italic
+        - asset: assets/fonts/assets/fonts/Poppins-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/assets/fonts/Poppins-Bold.ttf
+          weight: 700

@@ -70,22 +70,10 @@ class UserService {
     String? bio,
     DateTime? birthDate,
     String? gender,
-    String? password,
   }) async {
     try {
-      // Crear usuario en Supabase Auth
-      final authResponse = await _client.auth.signUp(
-        email: email,
-        password: password ?? 'temp_password_123',
-      );
-
-      if (authResponse.user == null) {
-        throw Exception('Error al crear usuario en autenticación');
-      }
-
-      // Crear perfil en la tabla users
+      // Crear usuario directamente en la tabla users (sin autenticación)
       final userData = {
-        'id': authResponse.user!.id,
         'email': email,
         'name': name,
         'last_name': lastName,

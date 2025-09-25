@@ -3,6 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../models/user_model.dart';
 import '../../services/user_service.dart';
 import '../../services/database_setup_service.dart';
+import '../../core/widgets/glass_effects.dart';
+import '../../core/theme/app_theme.dart';
 import 'user_detail_page.dart';
 import 'chat_page.dart';
 
@@ -66,8 +68,6 @@ class _UsersPageState extends State<UsersPage> {
         _isVerifyingDatabase = false;
       });
 
-      // Si no hay usuarios, crear algunos de prueba
-      await _dbSetupService.createSampleUsers();
 
       // Cargar usuarios
       final users = await _userService.getUsers();
@@ -106,25 +106,16 @@ class _UsersPageState extends State<UsersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFAFAFA),
-      appBar: AppBar(
-        title: const Text(
-          'Usuarios',
-          style: TextStyle(
-            fontFamily: 'Geist',
-            fontWeight: FontWeight.w600,
-            fontSize: 20,
-          ),
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0,
+      backgroundColor: AppTheme.backgroundColor,
+      appBar: GlassAppBar(
+        title: const Text('Usuarios'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Color(0xFF666666)),
+            icon: const Icon(Icons.refresh, color: AppTheme.textSecondary),
             onPressed: _loadUsers,
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.filter_list, color: Color(0xFF666666)),
+            icon: const Icon(Icons.filter_list, color: AppTheme.textSecondary),
             onSelected: (value) {
               setState(() {
                 if (value.startsWith('status:')) {
@@ -178,37 +169,33 @@ class _UsersPageState extends State<UsersPage> {
           // Barra de búsqueda y filtros
           Container(
             padding: const EdgeInsets.all(16),
-            color: Colors.white,
+            color: AppTheme.surfaceColor,
             child: Column(
               children: [
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
                     hintText: 'Buscar usuarios...',
-                    hintStyle: const TextStyle(
-                      fontFamily: 'Geist',
-                      color: Color(0xFF999999),
-                    ),
-                    prefixIcon: const Icon(Icons.search, color: Color(0xFF666666)),
+                      hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppTheme.textTertiary,
+                      ),
+                    prefixIcon: const Icon(Icons.search, color: AppTheme.textSecondary),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
+                      borderSide: BorderSide(color: AppTheme.borderColor),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
+                      borderSide: BorderSide(color: AppTheme.borderColor),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFF007AFF)),
+                      borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
                     ),
                     filled: true,
-                    fillColor: const Color(0xFFF8F8F8),
+                    fillColor: AppTheme.backgroundColor,
                   ),
-                  style: const TextStyle(
-                    fontFamily: 'Geist',
-                    fontSize: 16,
-                  ),
+                    style: Theme.of(context).textTheme.bodyLarge,
                 ),
                 const SizedBox(height: 12),
                 // Chips de filtro activo
@@ -219,14 +206,12 @@ class _UsersPageState extends State<UsersPage> {
                         Chip(
                           label: Text(
                             _selectedFilter == 'active' ? 'Activos' : 
-                            _selectedFilter == 'inactive' ? 'Inactivos' : 'Suspendidos',
-                            style: const TextStyle(
-                              fontFamily: 'Geist',
-                              fontSize: 12,
-                              color: Colors.white,
-                            ),
+                              _selectedFilter == 'inactive' ? 'Inactivos' : 'Suspendidos',
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: Colors.white,
+                              ),
                           ),
-                          backgroundColor: const Color(0xFF007AFF),
+                          backgroundColor: AppTheme.primaryColor,
                           deleteIcon: const Icon(Icons.close, size: 16, color: Colors.white),
                           onDeleted: () {
                             setState(() {
@@ -240,14 +225,12 @@ class _UsersPageState extends State<UsersPage> {
                         Chip(
                           label: Text(
                             _selectedRole == 'admin' ? 'Administradores' : 
-                            _selectedRole == 'moderator' ? 'Moderadores' : 'Usuarios',
-                            style: const TextStyle(
-                              fontFamily: 'Geist',
-                              fontSize: 12,
-                              color: Colors.white,
-                            ),
+                              _selectedRole == 'moderator' ? 'Moderadores' : 'Usuarios',
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: Colors.white,
+                              ),
                           ),
-                          backgroundColor: const Color(0xFF34C759),
+                          backgroundColor: AppTheme.successColor,
                           deleteIcon: const Icon(Icons.close, size: 16, color: Colors.white),
                           onDeleted: () {
                             setState(() {
@@ -269,15 +252,14 @@ class _UsersPageState extends State<UsersPage> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showCreateUserDialog(),
-        backgroundColor: const Color(0xFF007AFF),
+        backgroundColor: AppTheme.primaryColor,
         icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text(
-          'Nuevo Usuario',
-          style: TextStyle(
-            fontFamily: 'Geist',
-            fontWeight: FontWeight.w500,
-            color: Colors.white,
-          ),
+        label: Text(
+            'Nuevo Usuario',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w500,
+            ),
         ),
       ),
     );
@@ -285,19 +267,18 @@ class _UsersPageState extends State<UsersPage> {
 
   Widget _buildUsersList() {
     if (_isVerifyingDatabase) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF007AFF)),
+              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
             Text(
               'Verificando configuración de la base de datos...',
-              style: TextStyle(
-                fontSize: 16,
-                color: Color(0xFF666666),
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: AppTheme.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -329,19 +310,17 @@ class _UsersPageState extends State<UsersPage> {
               const SizedBox(height: 16),
               Text(
                 'Error al cargar usuarios',
-                style: const TextStyle(
-                  fontSize: 18,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF333333),
+                  color: AppTheme.textPrimary,
                 ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
                 _error!,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFF666666),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppTheme.textSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -354,21 +333,20 @@ class _UsersPageState extends State<UsersPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           '📋 Pasos para configurar la base de datos:',
-                          style: TextStyle(
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w600,
-                            fontSize: 16,
                           ),
                         ),
                         const SizedBox(height: 12),
-                        const Text(
+                        Text(
                           '1. Ve a tu Dashboard de Supabase\n'
                           '2. Selecciona tu proyecto\n'
                           '3. Ve a "SQL Editor"\n'
                           '4. Ejecuta el script SQL del archivo database_schema.sql\n'
                           '5. Verifica que las tablas se crearon en "Table Editor"',
-                          style: TextStyle(fontSize: 14),
+                          style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton(
@@ -404,9 +382,9 @@ class _UsersPageState extends State<UsersPage> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Text(
+                child: Text(
                   'Reintentar',
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -430,23 +408,14 @@ class _UsersPageState extends State<UsersPage> {
             const SizedBox(height: 16),
             Text(
               _searchController.text.isNotEmpty ? 'No se encontraron usuarios' : 'No hay usuarios',
-              style: const TextStyle(
-                fontFamily: 'Geist',
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF333333),
-              ),
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 8),
             Text(
               _searchController.text.isNotEmpty 
                   ? 'Intenta con otros términos de búsqueda'
-                  : 'Agrega tu primer usuario para comenzar',
-              style: const TextStyle(
-                fontFamily: 'Geist',
-                fontSize: 14,
-                color: Color(0xFF666666),
-              ),
+                    : 'Agrega tu primer usuario para comenzar',
+                style: Theme.of(context).textTheme.bodyMedium,
             ),
           ],
         ),
@@ -521,11 +490,11 @@ class UserCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surfaceColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: AppTheme.shadowColorLight,
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -542,19 +511,17 @@ class UserCard extends StatelessWidget {
               children: [
                 // Avatar
                 CircleAvatar(
-                  radius: 28,
-                  backgroundColor: const Color(0xFFF0F0F0),
+                  radius: 32,
+                  backgroundColor: AppTheme.backgroundColor,
                   backgroundImage: user.photoUrl != null 
                       ? NetworkImage(user.photoUrl!)
                       : null,
                   child: user.photoUrl == null
                       ? Text(
                           user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
-                          style: const TextStyle(
-                            fontFamily: 'Geist',
+                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            color: AppTheme.textSecondary,
                             fontWeight: FontWeight.w600,
-                            fontSize: 18,
-                            color: Color(0xFF666666),
                           ),
                         )
                       : null,
@@ -570,57 +537,44 @@ class UserCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               user.displayName,
-                              style: const TextStyle(
-                                fontFamily: 'Geist',
-                                fontWeight: FontWeight.w600,
-                                fontSize: 16,
-                                color: Color(0xFF333333),
-                              ),
+                                style: Theme.of(context).textTheme.titleMedium,
                             ),
                           ),
-                          _buildStatusChip(),
+                          _buildStatusChip(context),
                         ],
                       ),
                       const SizedBox(height: 4),
                       Text(
                         user.email,
-                        style: const TextStyle(
-                          fontFamily: 'Geist',
-                          fontSize: 14,
-                          color: Color(0xFF666666),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppTheme.textSecondary,
                         ),
                       ),
                       if (user.phone != null) ...[
                         const SizedBox(height: 2),
                         Text(
                           user.phone!,
-                          style: const TextStyle(
-                            fontFamily: 'Geist',
-                            fontSize: 14,
-                            color: Color(0xFF666666),
-                          ),
+                          style: Theme.of(context).textTheme.bodyMedium,
                         ),
                       ],
                       const SizedBox(height: 8),
                       Row(
                         children: [
-                          _buildRoleChip(),
+                          _buildRoleChip(context),
                           const SizedBox(width: 8),
                           if (user.isVerified)
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF34C759).withOpacity(0.1),
+                                color: AppTheme.successColor.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Text(
+                              child: Text(
                                 'Verificado',
-                                style: TextStyle(
-                                  fontFamily: 'Geist',
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                  color: Color(0xFF34C759),
-                                ),
+                                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: AppTheme.successColor,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                               ),
                             ),
                         ],
@@ -633,10 +587,10 @@ class UserCard extends StatelessWidget {
                   onPressed: onChat,
                   icon: const Icon(
                     Icons.chat_bubble_outline,
-                    color: Color(0xFF007AFF),
+                    color: AppTheme.primaryColor,
                   ),
                   style: IconButton.styleFrom(
-                    backgroundColor: const Color(0xFF007AFF).withOpacity(0.1),
+                    backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -650,81 +604,77 @@ class UserCard extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusChip() {
+  Widget _buildStatusChip(BuildContext context) {
     Color color;
     String text;
     
     switch (user.status) {
       case 'active':
-        color = const Color(0xFF34C759);
+        color = AppTheme.successColor;
         text = 'Activo';
         break;
       case 'inactive':
-        color = const Color(0xFF8E8E93);
+        color = AppTheme.textSecondary;
         text = 'Inactivo';
         break;
       case 'suspended':
-        color = const Color(0xFFFF3B30);
+        color = AppTheme.errorColor;
         text = 'Suspendido';
         break;
       default:
-        color = const Color(0xFF8E8E93);
+        color = AppTheme.textSecondary;
         text = 'Desconocido';
     }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         text,
-        style: TextStyle(
-          fontFamily: 'Geist',
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
           color: color,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );
   }
 
-  Widget _buildRoleChip() {
+  Widget _buildRoleChip(BuildContext context) {
     Color color;
     String text;
     
     switch (user.role) {
       case 'admin':
-        color = const Color(0xFFFF9500);
+        color = AppTheme.warningColor;
         text = 'Admin';
         break;
       case 'moderator':
-        color = const Color(0xFF5856D6);
+        color = AppTheme.primaryColor;
         text = 'Mod';
         break;
       case 'user':
-        color = const Color(0xFF666666);
+        color = AppTheme.textSecondary;
         text = 'Usuario';
         break;
       default:
-        color = const Color(0xFF666666);
+        color = AppTheme.textSecondary;
         text = 'Usuario';
     }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         text,
-        style: TextStyle(
-          fontFamily: 'Geist',
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
           color: color,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );
@@ -769,26 +719,34 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Nuevo Usuario',
-                style: TextStyle(
-                  fontFamily: 'Geist',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF333333),
-                ),
+                  style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 24),
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Nombre',
                   hintText: 'Ingresa el nombre',
-                  border: OutlineInputBorder(),
-                  labelStyle: TextStyle(fontFamily: 'Geist'),
-                  hintStyle: TextStyle(fontFamily: 'Geist'),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppTheme.borderColor),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppTheme.borderColor),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
+                  ),
+                  filled: true,
+                  fillColor: AppTheme.backgroundColor,
+                   labelStyle: Theme.of(context).textTheme.bodyMedium,
+                   hintStyle: Theme.of(context).textTheme.bodyMedium,
                 ),
-                style: const TextStyle(fontFamily: 'Geist'),
+                 style: Theme.of(context).textTheme.bodyLarge,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'El nombre es requerido';
@@ -799,14 +757,27 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _emailController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Email',
                   hintText: 'usuario@ejemplo.com',
-                  border: OutlineInputBorder(),
-                  labelStyle: TextStyle(fontFamily: 'Geist'),
-                  hintStyle: TextStyle(fontFamily: 'Geist'),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppTheme.borderColor),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppTheme.borderColor),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
+                  ),
+                  filled: true,
+                  fillColor: AppTheme.backgroundColor,
+                   labelStyle: Theme.of(context).textTheme.bodyMedium,
+                   hintStyle: Theme.of(context).textTheme.bodyMedium,
                 ),
-                style: const TextStyle(fontFamily: 'Geist'),
+                 style: Theme.of(context).textTheme.bodyLarge,
                 keyboardType: TextInputType.emailAddress,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -821,14 +792,27 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _phoneController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Teléfono (opcional)',
                   hintText: '+1 234 567 8900',
-                  border: OutlineInputBorder(),
-                  labelStyle: TextStyle(fontFamily: 'Geist'),
-                  hintStyle: TextStyle(fontFamily: 'Geist'),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppTheme.borderColor),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppTheme.borderColor),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
+                  ),
+                  filled: true,
+                  fillColor: AppTheme.backgroundColor,
+                   labelStyle: Theme.of(context).textTheme.bodyMedium,
+                   hintStyle: Theme.of(context).textTheme.bodyMedium,
                 ),
-                style: const TextStyle(fontFamily: 'Geist'),
+                 style: Theme.of(context).textTheme.bodyLarge,
                 keyboardType: TextInputType.phone,
               ),
               const SizedBox(height: 24),
@@ -838,18 +822,15 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
                     child: ElevatedButton(
                       onPressed: _isLoading ? null : () => Navigator.pop(context),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFF2F2F7),
-                        foregroundColor: const Color(0xFF666666),
+                        backgroundColor: AppTheme.backgroundColor,
+                        foregroundColor: AppTheme.textSecondary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Cancelar',
-                        style: TextStyle(
-                          fontFamily: 'Geist',
-                          fontWeight: FontWeight.w500,
-                        ),
+                          style: Theme.of(context).textTheme.titleMedium,
                       ),
                     ),
                   ),
@@ -858,11 +839,13 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
                     child: ElevatedButton(
                       onPressed: _isLoading ? null : _createUser,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF007AFF),
+                        backgroundColor: AppTheme.primaryColor,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
+                        elevation: 2,
+                        shadowColor: AppTheme.primaryColor.withValues(alpha: 0.3),
                       ),
                       child: _isLoading
                           ? const SizedBox(
@@ -873,12 +856,9 @@ class _CreateUserDialogState extends State<CreateUserDialog> {
                                 valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                               ),
                             )
-                          : const Text(
+                          : Text(
                               'Crear',
-                              style: TextStyle(
-                                fontFamily: 'Geist',
-                                fontWeight: FontWeight.w500,
-                              ),
+                          style: Theme.of(context).textTheme.titleMedium,
                             ),
                     ),
                   ),

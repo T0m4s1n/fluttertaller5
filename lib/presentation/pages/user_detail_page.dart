@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/user_model.dart';
+import '../../core/theme/app_theme.dart';
 
 class UserDetailPage extends StatefulWidget {
   final UserModel user;
@@ -17,30 +18,29 @@ class _UserDetailPageState extends State<UserDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFAFAFA),
+      backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Perfil de Usuario',
-          style: TextStyle(
-            fontFamily: 'Geist',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.surfaceColor,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.edit, color: Color(0xFF666666)),
+            icon: const Icon(Icons.edit, color: AppTheme.textSecondary),
             onPressed: () => _showEditDialog(),
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert, color: Color(0xFF666666)),
+            icon: const Icon(Icons.more_vert, color: AppTheme.textSecondary),
             onSelected: (value) => _handleMenuAction(value),
             itemBuilder: (context) => [
               const PopupMenuItem(
                 value: 'chat',
                 child: ListTile(
-                  leading: Icon(Icons.chat, color: Color(0xFF007AFF)),
+                  leading: Icon(Icons.chat, color: AppTheme.primaryColor),
                   title: Text('Iniciar chat'),
                   contentPadding: EdgeInsets.zero,
                 ),
@@ -48,7 +48,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
               const PopupMenuItem(
                 value: 'status',
                 child: ListTile(
-                  leading: Icon(Icons.person_outline, color: Color(0xFF34C759)),
+                  leading: Icon(Icons.person_outline, color: AppTheme.successColor),
                   title: Text('Cambiar estado'),
                   contentPadding: EdgeInsets.zero,
                 ),
@@ -56,7 +56,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
               const PopupMenuItem(
                 value: 'role',
                 child: ListTile(
-                  leading: Icon(Icons.admin_panel_settings, color: Color(0xFFFF9500)),
+                  leading: Icon(Icons.admin_panel_settings, color: AppTheme.warningColor),
                   title: Text('Cambiar rol'),
                   contentPadding: EdgeInsets.zero,
                 ),
@@ -64,7 +64,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
               const PopupMenuItem(
                 value: 'delete',
                 child: ListTile(
-                  leading: Icon(Icons.delete, color: Color(0xFFFF3B30)),
+                  leading: Icon(Icons.delete, color: AppTheme.errorColor),
                   title: Text('Eliminar usuario'),
                   contentPadding: EdgeInsets.zero,
                 ),
@@ -90,12 +90,19 @@ class _UserDetailPageState extends State<UserDetailPage> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceColor,
+        borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(24),
           bottomRight: Radius.circular(24),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.shadowColorLight,
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -103,19 +110,17 @@ class _UserDetailPageState extends State<UserDetailPage> {
           Stack(
             children: [
               CircleAvatar(
-                radius: 60,
-                backgroundColor: const Color(0xFFF0F0F0),
+                radius: 70,
+                backgroundColor: AppTheme.backgroundColor,
                 backgroundImage: widget.user.photoUrl != null 
                     ? NetworkImage(widget.user.photoUrl!)
                     : null,
                 child: widget.user.photoUrl == null
                     ? Text(
                         widget.user.name.isNotEmpty ? widget.user.name[0].toUpperCase() : '?',
-                        style: const TextStyle(
-                          fontFamily: 'Geist',
+                        style: Theme.of(context).textTheme.displayMedium?.copyWith(
                           fontWeight: FontWeight.w600,
-                          fontSize: 32,
-                          color: Color(0xFF666666),
+                          color: AppTheme.textSecondary,
                         ),
                       )
                     : null,
@@ -143,21 +148,19 @@ class _UserDetailPageState extends State<UserDetailPage> {
           // Nombre y email
           Text(
             widget.user.displayName,
-            style: const TextStyle(
-              fontFamily: 'Geist',
+            style: Theme.of(context).textTheme.headlineLarge?.copyWith(
               fontWeight: FontWeight.w600,
-              fontSize: 24,
-              color: Color(0xFF333333),
+              color: AppTheme.textPrimary,
             ),
+            textAlign: TextAlign.center,
           ),
           const SizedBox(height: 4),
           Text(
             widget.user.email,
-            style: const TextStyle(
-              fontFamily: 'Geist',
-              fontSize: 16,
-              color: Color(0xFF666666),
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: AppTheme.textSecondary,
             ),
+            textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
           // Chips de estado y rol
@@ -172,16 +175,14 @@ class _UserDetailPageState extends State<UserDetailPage> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF34C759).withOpacity(0.1),
+                    color: AppTheme.successColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Verificado',
-                    style: TextStyle(
-                      fontFamily: 'Geist',
-                      fontSize: 12,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF34C759),
+                      color: AppTheme.successColor,
                     ),
                   ),
                 ),
@@ -254,11 +255,11 @@ class _UserDetailPageState extends State<UserDetailPage> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surfaceColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: AppTheme.shadowColorLight,
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -271,15 +272,13 @@ class _UserDetailPageState extends State<UserDetailPage> {
           children: [
             Row(
               children: [
-                Icon(icon, color: const Color(0xFF007AFF), size: 20),
+                Icon(icon, color: AppTheme.primaryColor, size: 20),
                 const SizedBox(width: 8),
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontFamily: 'Geist',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w600,
-                    fontSize: 16,
-                    color: Color(0xFF333333),
+                    color: AppTheme.textPrimary,
                   ),
                 ),
               ],
@@ -302,21 +301,17 @@ class _UserDetailPageState extends State<UserDetailPage> {
             width: 120,
             child: Text(
               label,
-              style: const TextStyle(
-                fontFamily: 'Geist',
-                fontSize: 14,
-                color: Color(0xFF666666),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppTheme.textSecondary,
               ),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
-                fontFamily: 'Geist',
-                fontSize: 14,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w500,
-                color: Color(0xFF333333),
+                color: AppTheme.textPrimary,
               ),
             ),
           ),
@@ -331,19 +326,19 @@ class _UserDetailPageState extends State<UserDetailPage> {
     
     switch (widget.user.status) {
       case 'active':
-        color = const Color(0xFF34C759);
+        color = AppTheme.successColor;
         text = 'Activo';
         break;
       case 'inactive':
-        color = const Color(0xFF8E8E93);
+        color = AppTheme.textSecondary;
         text = 'Inactivo';
         break;
       case 'suspended':
-        color = const Color(0xFFFF3B30);
+        color = AppTheme.errorColor;
         text = 'Suspendido';
         break;
       default:
-        color = const Color(0xFF8E8E93);
+        color = AppTheme.textSecondary;
         text = 'Desconocido';
     }
 
@@ -355,9 +350,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
       ),
       child: Text(
         text,
-        style: TextStyle(
-          fontFamily: 'Geist',
-          fontSize: 12,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
           fontWeight: FontWeight.w500,
           color: color,
         ),
@@ -371,19 +364,19 @@ class _UserDetailPageState extends State<UserDetailPage> {
     
     switch (widget.user.role) {
       case 'admin':
-        color = const Color(0xFFFF9500);
+        color = AppTheme.warningColor;
         text = 'Administrador';
         break;
       case 'moderator':
-        color = const Color(0xFF5856D6);
+        color = AppTheme.primaryColor;
         text = 'Moderador';
         break;
       case 'user':
-        color = const Color(0xFF666666);
+        color = AppTheme.textSecondary;
         text = 'Usuario';
         break;
       default:
-        color = const Color(0xFF666666);
+        color = AppTheme.textSecondary;
         text = 'Usuario';
     }
 
@@ -395,9 +388,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
       ),
       child: Text(
         text,
-        style: TextStyle(
-          fontFamily: 'Geist',
-          fontSize: 12,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
           fontWeight: FontWeight.w500,
           color: color,
         ),
@@ -498,13 +489,13 @@ class _UserDetailPageState extends State<UserDetailPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(
+        title: Text(
           'Cambiar Estado',
-          style: TextStyle(fontFamily: 'Geist'),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
-        content: const Text(
+        content: Text(
           'Selecciona el nuevo estado del usuario',
-          style: TextStyle(fontFamily: 'Geist'),
+          style: Theme.of(context).textTheme.bodyMedium,
         ),
         actions: [
           TextButton(
@@ -527,13 +518,13 @@ class _UserDetailPageState extends State<UserDetailPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(
+        title: Text(
           'Cambiar Rol',
-          style: TextStyle(fontFamily: 'Geist'),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
-        content: const Text(
+        content: Text(
           'Selecciona el nuevo rol del usuario',
-          style: TextStyle(fontFamily: 'Geist'),
+          style: Theme.of(context).textTheme.bodyMedium,
         ),
         actions: [
           TextButton(
@@ -556,13 +547,13 @@ class _UserDetailPageState extends State<UserDetailPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(
+        title: Text(
           'Eliminar Usuario',
-          style: TextStyle(fontFamily: 'Geist'),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
         content: Text(
           '¿Estás seguro de que quieres eliminar a ${widget.user.displayName}? Esta acción no se puede deshacer.',
-          style: const TextStyle(fontFamily: 'Geist'),
+          style: Theme.of(context).textTheme.bodyMedium,
         ),
         actions: [
           TextButton(

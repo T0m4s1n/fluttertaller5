@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../models/message_model.dart';
 import '../../models/user_model.dart';
 import '../../services/message_service.dart';
+import '../../core/theme/app_theme.dart';
 
 class ChatPage extends StatefulWidget {
   final String currentUserId;
@@ -190,13 +191,13 @@ class _ChatPageState extends State<ChatPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F8F8),
+      backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
         title: Row(
           children: [
             CircleAvatar(
-              radius: 18,
-              backgroundColor: const Color(0xFFF0F0F0),
+              radius: 20,
+              backgroundColor: AppTheme.backgroundColor,
               backgroundImage: widget.otherUser.photoUrl != null 
                   ? NetworkImage(widget.otherUser.photoUrl!)
                   : null,
@@ -205,11 +206,9 @@ class _ChatPageState extends State<ChatPage> {
                       widget.otherUser.name.isNotEmpty 
                           ? widget.otherUser.name[0].toUpperCase() 
                           : '?',
-                      style: const TextStyle(
-                        fontFamily: 'Geist',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppTheme.textSecondary,
                         fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                        color: Color(0xFF666666),
                       ),
                     )
                   : null,
@@ -221,20 +220,13 @@ class _ChatPageState extends State<ChatPage> {
                 children: [
                   Text(
                     widget.otherUser.displayName,
-                    style: const TextStyle(
-                      fontFamily: 'Geist',
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
-                      color: Color(0xFF333333),
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                   if (widget.otherUser.isActive)
-                    const Text(
+                    Text(
                       'En línea',
-                      style: TextStyle(
-                        fontFamily: 'Geist',
-                        fontSize: 12,
-                        color: Color(0xFF34C759),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppTheme.successColor,
                       ),
                     ),
                 ],
@@ -242,11 +234,11 @@ class _ChatPageState extends State<ChatPage> {
             ),
           ],
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.surfaceColor,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.more_vert, color: Color(0xFF666666)),
+            icon: const Icon(Icons.more_vert, color: AppTheme.textSecondary),
             onPressed: () => _showChatOptions(),
           ),
         ],
@@ -268,7 +260,7 @@ class _ChatPageState extends State<ChatPage> {
     if (_isLoading && _messages.isEmpty) {
       return const Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF007AFF)),
+          valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
         ),
       );
     }
@@ -286,20 +278,16 @@ class _ChatPageState extends State<ChatPage> {
             const SizedBox(height: 16),
             Text(
               'No hay mensajes aún',
-              style: TextStyle(
-                fontFamily: 'Geist',
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: Colors.grey[600],
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                color: AppTheme.textSecondary,
               ),
+              textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
               'Envía el primer mensaje para comenzar la conversación',
-              style: TextStyle(
-                fontFamily: 'Geist',
-                fontSize: 14,
-                color: Colors.grey[500],
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppTheme.textTertiary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -328,11 +316,18 @@ class _ChatPageState extends State<ChatPage> {
   Widget _buildMessageInput() {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceColor,
         border: Border(
-          top: BorderSide(color: Color(0xFFE5E5E5)),
+          top: BorderSide(color: AppTheme.borderColor),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.shadowColorLight,
+            blurRadius: 8,
+            offset: const Offset(0, -2),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -341,7 +336,7 @@ class _ChatPageState extends State<ChatPage> {
             onPressed: _isSending ? null : _sendImage,
             icon: Icon(
               Icons.image_outlined,
-              color: _isSending ? Colors.grey : const Color(0xFF007AFF),
+              color: _isSending ? AppTheme.textDisabled : AppTheme.primaryColor,
             ),
           ),
           // Campo de texto
@@ -350,33 +345,29 @@ class _ChatPageState extends State<ChatPage> {
               controller: _messageController,
               decoration: InputDecoration(
                 hintText: 'Escribe un mensaje...',
-                hintStyle: const TextStyle(
-                  fontFamily: 'Geist',
-                  color: Color(0xFF999999),
+                hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppTheme.textTertiary,
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
-                  borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
+                  borderSide: BorderSide(color: AppTheme.borderColor),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
-                  borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
+                  borderSide: BorderSide(color: AppTheme.borderColor),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
-                  borderSide: const BorderSide(color: Color(0xFF007AFF)),
+                  borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
                 ),
                 filled: true,
-                fillColor: const Color(0xFFF8F8F8),
+                fillColor: AppTheme.backgroundColor,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 12,
                 ),
               ),
-              style: const TextStyle(
-                fontFamily: 'Geist',
-                fontSize: 16,
-              ),
+              style: Theme.of(context).textTheme.bodyLarge,
               maxLines: null,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _sendMessage(),
@@ -387,9 +378,18 @@ class _ChatPageState extends State<ChatPage> {
           Container(
             decoration: BoxDecoration(
               color: _isSending || _messageController.text.trim().isEmpty
-                  ? Colors.grey[300]
-                  : const Color(0xFF007AFF),
+                  ? AppTheme.textDisabled
+                  : AppTheme.primaryColor,
               borderRadius: BorderRadius.circular(24),
+              boxShadow: _isSending || _messageController.text.trim().isEmpty
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: AppTheme.primaryColor.withValues(alpha: 0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
             ),
             child: IconButton(
               onPressed: _isSending || _messageController.text.trim().isEmpty
@@ -428,9 +428,9 @@ class _ChatPageState extends State<ChatPage> {
           children: [
             ListTile(
               leading: const Icon(Icons.person, color: Color(0xFF007AFF)),
-              title: const Text(
+              title: Text(
                 'Ver perfil',
-                style: TextStyle(fontFamily: 'Geist'),
+                style: Theme.of(context).textTheme.titleMedium,
               ),
               onTap: () {
                 Navigator.pop(context);
@@ -439,9 +439,9 @@ class _ChatPageState extends State<ChatPage> {
             ),
             ListTile(
               leading: const Icon(Icons.block, color: Color(0xFFFF3B30)),
-              title: const Text(
+              title: Text(
                 'Bloquear usuario',
-                style: TextStyle(fontFamily: 'Geist'),
+                style: Theme.of(context).textTheme.titleMedium,
               ),
               onTap: () {
                 Navigator.pop(context);
@@ -450,9 +450,9 @@ class _ChatPageState extends State<ChatPage> {
             ),
             ListTile(
               leading: const Icon(Icons.delete, color: Color(0xFFFF3B30)),
-              title: const Text(
+              title: Text(
                 'Eliminar conversación',
-                style: TextStyle(fontFamily: 'Geist'),
+                style: Theme.of(context).textTheme.titleMedium,
               ),
               onTap: () {
                 Navigator.pop(context);
@@ -488,8 +488,8 @@ class MessageBubble extends StatelessWidget {
         children: [
           if (!isMe) ...[
             CircleAvatar(
-              radius: 16,
-              backgroundColor: const Color(0xFFF0F0F0),
+              radius: 18,
+              backgroundColor: AppTheme.backgroundColor,
               backgroundImage: otherUser.photoUrl != null 
                   ? NetworkImage(otherUser.photoUrl!)
                   : null,
@@ -498,11 +498,9 @@ class MessageBubble extends StatelessWidget {
                       otherUser.name.isNotEmpty 
                           ? otherUser.name[0].toUpperCase() 
                           : '?',
-                      style: const TextStyle(
-                        fontFamily: 'Geist',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                        color: Color(0xFF666666),
+                        color: AppTheme.textSecondary,
                       ),
                     )
                   : null,
@@ -516,15 +514,15 @@ class MessageBubble extends StatelessWidget {
               ),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: isMe ? const Color(0xFF007AFF) : Colors.white,
+                color: isMe ? AppTheme.primaryColor : AppTheme.surfaceColor,
                 borderRadius: BorderRadius.circular(20).copyWith(
                   bottomLeft: isMe ? const Radius.circular(20) : const Radius.circular(4),
                   bottomRight: isMe ? const Radius.circular(4) : const Radius.circular(20),
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 4,
+                    color: AppTheme.shadowColorLight,
+                    blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
                 ],
@@ -555,10 +553,8 @@ class MessageBubble extends StatelessWidget {
                   else
                     Text(
                       message.content,
-                      style: TextStyle(
-                        fontFamily: 'Geist',
-                        fontSize: 16,
-                        color: isMe ? Colors.white : const Color(0xFF333333),
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: isMe ? Colors.white : AppTheme.textPrimary,
                       ),
                     ),
                   const SizedBox(height: 4),
@@ -567,12 +563,10 @@ class MessageBubble extends StatelessWidget {
                     children: [
                       Text(
                         _formatTime(message.createdAt),
-                        style: TextStyle(
-                          fontFamily: 'Geist',
-                          fontSize: 12,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: isMe 
-                              ? Colors.white.withOpacity(0.7)
-                              : Colors.grey[600],
+                              ? Colors.white.withValues(alpha: 0.7)
+                              : AppTheme.textSecondary,
                         ),
                       ),
                       if (isMe) ...[
@@ -581,8 +575,8 @@ class MessageBubble extends StatelessWidget {
                           message.isRead ? Icons.done_all : Icons.done,
                           size: 16,
                           color: message.isRead 
-                              ? Colors.white.withOpacity(0.7)
-                              : Colors.white.withOpacity(0.5),
+                              ? Colors.white.withValues(alpha: 0.7)
+                              : Colors.white.withValues(alpha: 0.5),
                         ),
                       ],
                     ],
@@ -594,11 +588,11 @@ class MessageBubble extends StatelessWidget {
           if (isMe) ...[
             const SizedBox(width: 8),
             CircleAvatar(
-              radius: 16,
-              backgroundColor: const Color(0xFF007AFF),
+              radius: 18,
+              backgroundColor: AppTheme.primaryColor,
               child: const Icon(
                 Icons.person,
-                size: 16,
+                size: 18,
                 color: Colors.white,
               ),
             ),
