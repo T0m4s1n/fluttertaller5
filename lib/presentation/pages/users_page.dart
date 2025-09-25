@@ -1,0 +1,931 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../models/user_model.dart';
+import '../../services/user_service.dart';
+import '../../services/database_setup_service.dart';
+import 'user_detail_page.dart';
+import 'chat_page.dart';
+
+class UsersPage extends StatefulWidget {
+  const UsersPage({super.key});
+
+  @override
+  State<UsersPage> createState() => _UsersPageState();
+}
+
+class _UsersPageState extends State<UsersPage> {
+  final UserService _userService = UserService();
+  final DatabaseSetupService _dbSetupService = DatabaseSetupService();
+  final TextEditingController _searchController = TextEditingController();
+  
+  List<UserModel> _users = [];
+  List<UserModel> _filteredUsers = [];
+  bool _isLoading = false;
+  String? _error;
+  String _selectedFilter = 'all';
+  String _selectedRole = 'all';
+  bool _isVerifyingDatabase = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUsers();
+    _searchController.addListener(_filterUsers);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadUsers() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      // Primero verificar si la base de datos está configurada
+      setState(() {
+        _isVerifyingDatabase = true;
+      });
+
+      final isDatabaseReady = await _dbSetupService.verifyDatabaseSetup();
+      
+      if (!isDatabaseReady) {
+        setState(() {
+          _error = 'La base de datos no está configurada correctamente. Por favor, ejecuta el script SQL en Supabase.';
+          _isLoading = false;
+          _isVerifyingDatabase = false;
+        });
+        return;
+      }
+
+      setState(() {
+        _isVerifyingDatabase = false;
+      });
+
+      // Si no hay usuarios, crear algunos de prueba
+      await _dbSetupService.createSampleUsers();
+
+      // Cargar usuarios
+      final users = await _userService.getUsers();
+      setState(() {
+        _users = users;
+        _filteredUsers = users;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _error = 'Error al cargar usuarios: $e';
+        _isLoading = false;
+        _isVerifyingDatabase = false;
+      });
+    }
+  }
+
+  void _filterUsers() {
+    final searchTerm = _searchController.text.toLowerCase();
+    
+    setState(() {
+      _filteredUsers = _users.where((user) {
+        final matchesSearch = searchTerm.isEmpty ||
+            user.name.toLowerCase().contains(searchTerm) ||
+            user.email.toLowerCase().contains(searchTerm) ||
+            (user.lastName?.toLowerCase().contains(searchTerm) ?? false);
+        
+        final matchesStatus = _selectedFilter == 'all' || user.status == _selectedFilter;
+        final matchesRole = _selectedRole == 'all' || user.role == _selectedRole;
+        
+        return matchesSearch && matchesStatus && matchesRole;
+      }).toList();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFFAFAFA),
+      appBar: AppBar(
+        title: const Text(
+          'Usuarios',
+          style: TextStyle(
+            fontFamily: 'Geist',
+            fontWeight: FontWeight.w600,
+            fontSize: 20,
+          ),
+        ),
+        backgroundColor: Colors.white,
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh, color: Color(0xFF666666)),
+            onPressed: _loadUsers,
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.filter_list, color: Color(0xFF666666)),
+            onSelected: (value) {
+              setState(() {
+                if (value.startsWith('status:')) {
+                  _selectedFilter = value.split(':')[1];
+                } else if (value.startsWith('role:')) {
+                  _selectedRole = value.split(':')[1];
+                }
+                _filterUsers();
+              });
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'status:all',
+                child: Text('Todos los estados'),
+              ),
+              const PopupMenuItem(
+                value: 'status:active',
+                child: Text('Activos'),
+              ),
+              const PopupMenuItem(
+                value: 'status:inactive',
+                child: Text('Inactivos'),
+              ),
+              const PopupMenuItem(
+                value: 'status:suspended',
+                child: Text('Suspendidos'),
+              ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'role:all',
+                child: Text('Todos los roles'),
+              ),
+              const PopupMenuItem(
+                value: 'role:admin',
+                child: Text('Administradores'),
+              ),
+              const PopupMenuItem(
+                value: 'role:moderator',
+                child: Text('Moderadores'),
+              ),
+              const PopupMenuItem(
+                value: 'role:user',
+                child: Text('Usuarios'),
+              ),
+            ],
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // Barra de búsqueda y filtros
+          Container(
+            padding: const EdgeInsets.all(16),
+            color: Colors.white,
+            child: Column(
+              children: [
+                TextField(
+                  controller: _searchController,
+                  decoration: InputDecoration(
+                    hintText: 'Buscar usuarios...',
+                    hintStyle: const TextStyle(
+                      fontFamily: 'Geist',
+                      color: Color(0xFF999999),
+                    ),
+                    prefixIcon: const Icon(Icons.search, color: Color(0xFF666666)),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFF007AFF)),
+                    ),
+                    filled: true,
+                    fillColor: const Color(0xFFF8F8F8),
+                  ),
+                  style: const TextStyle(
+                    fontFamily: 'Geist',
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // Chips de filtro activo
+                if (_selectedFilter != 'all' || _selectedRole != 'all')
+                  Row(
+                    children: [
+                      if (_selectedFilter != 'all')
+                        Chip(
+                          label: Text(
+                            _selectedFilter == 'active' ? 'Activos' : 
+                            _selectedFilter == 'inactive' ? 'Inactivos' : 'Suspendidos',
+                            style: const TextStyle(
+                              fontFamily: 'Geist',
+                              fontSize: 12,
+                              color: Colors.white,
+                            ),
+                          ),
+                          backgroundColor: const Color(0xFF007AFF),
+                          deleteIcon: const Icon(Icons.close, size: 16, color: Colors.white),
+                          onDeleted: () {
+                            setState(() {
+                              _selectedFilter = 'all';
+                              _filterUsers();
+                            });
+                          },
+                        ),
+                      const SizedBox(width: 8),
+                      if (_selectedRole != 'all')
+                        Chip(
+                          label: Text(
+                            _selectedRole == 'admin' ? 'Administradores' : 
+                            _selectedRole == 'moderator' ? 'Moderadores' : 'Usuarios',
+                            style: const TextStyle(
+                              fontFamily: 'Geist',
+                              fontSize: 12,
+                              color: Colors.white,
+                            ),
+                          ),
+                          backgroundColor: const Color(0xFF34C759),
+                          deleteIcon: const Icon(Icons.close, size: 16, color: Colors.white),
+                          onDeleted: () {
+                            setState(() {
+                              _selectedRole = 'all';
+                              _filterUsers();
+                            });
+                          },
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          // Lista de usuarios
+          Expanded(
+            child: _buildUsersList(),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showCreateUserDialog(),
+        backgroundColor: const Color(0xFF007AFF),
+        icon: const Icon(Icons.add, color: Colors.white),
+        label: const Text(
+          'Nuevo Usuario',
+          style: TextStyle(
+            fontFamily: 'Geist',
+            fontWeight: FontWeight.w500,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUsersList() {
+    if (_isVerifyingDatabase) {
+      return const Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF007AFF)),
+            ),
+            SizedBox(height: 16),
+            Text(
+              'Verificando configuración de la base de datos...',
+              style: TextStyle(
+                fontSize: 16,
+                color: Color(0xFF666666),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_isLoading && _users.isEmpty) {
+      return const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF007AFF)),
+        ),
+      );
+    }
+
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                size: 64,
+                color: Color(0xFFFF3B30),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Error al cargar usuarios',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF333333),
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: Color(0xFF666666),
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              if (_error!.contains('base de datos no está configurada'))
+                Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          '📋 Pasos para configurar la base de datos:',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          '1. Ve a tu Dashboard de Supabase\n'
+                          '2. Selecciona tu proyecto\n'
+                          '3. Ve a "SQL Editor"\n'
+                          '4. Ejecuta el script SQL del archivo database_schema.sql\n'
+                          '5. Verifica que las tablas se crearon en "Table Editor"',
+                          style: TextStyle(fontSize: 14),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: () {
+                            // Copiar el contenido del SQL al portapapeles
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Consulta el archivo database_schema.sql en tu proyecto'),
+                                backgroundColor: Color(0xFF007AFF),
+                              ),
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF007AFF),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: const Text('Ver Script SQL'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _loadUsers,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF007AFF),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text(
+                  'Reintentar',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_filteredUsers.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.people_outline,
+              size: 64,
+              color: Color(0xFF999999),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              _searchController.text.isNotEmpty ? 'No se encontraron usuarios' : 'No hay usuarios',
+              style: const TextStyle(
+                fontFamily: 'Geist',
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF333333),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _searchController.text.isNotEmpty 
+                  ? 'Intenta con otros términos de búsqueda'
+                  : 'Agrega tu primer usuario para comenzar',
+              style: const TextStyle(
+                fontFamily: 'Geist',
+                fontSize: 14,
+                color: Color(0xFF666666),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadUsers,
+      color: const Color(0xFF007AFF),
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: _filteredUsers.length,
+        itemBuilder: (context, index) {
+          final user = _filteredUsers[index];
+          return UserCard(
+            user: user,
+            onTap: () => _navigateToUserDetail(user),
+            onChat: () => _navigateToChat(user),
+          );
+        },
+      ),
+    );
+  }
+
+  void _navigateToUserDetail(UserModel user) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => UserDetailPage(user: user),
+      ),
+    ).then((_) => _loadUsers());
+  }
+
+  void _navigateToChat(UserModel user) {
+    final currentUser = Supabase.instance.client.auth.currentUser;
+    if (currentUser == null) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ChatPage(
+          currentUserId: currentUser.id,
+          otherUser: user,
+        ),
+      ),
+    );
+  }
+
+  void _showCreateUserDialog() {
+    // Implementar diálogo de creación de usuario
+    showDialog(
+      context: context,
+      builder: (context) => const CreateUserDialog(),
+    ).then((_) => _loadUsers());
+  }
+}
+
+class UserCard extends StatelessWidget {
+  final UserModel user;
+  final VoidCallback onTap;
+  final VoidCallback onChat;
+
+  const UserCard({
+    super.key,
+    required this.user,
+    required this.onTap,
+    required this.onChat,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                // Avatar
+                CircleAvatar(
+                  radius: 28,
+                  backgroundColor: const Color(0xFFF0F0F0),
+                  backgroundImage: user.photoUrl != null 
+                      ? NetworkImage(user.photoUrl!)
+                      : null,
+                  child: user.photoUrl == null
+                      ? Text(
+                          user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
+                          style: const TextStyle(
+                            fontFamily: 'Geist',
+                            fontWeight: FontWeight.w600,
+                            fontSize: 18,
+                            color: Color(0xFF666666),
+                          ),
+                        )
+                      : null,
+                ),
+                const SizedBox(width: 16),
+                // Información del usuario
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              user.displayName,
+                              style: const TextStyle(
+                                fontFamily: 'Geist',
+                                fontWeight: FontWeight.w600,
+                                fontSize: 16,
+                                color: Color(0xFF333333),
+                              ),
+                            ),
+                          ),
+                          _buildStatusChip(),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        user.email,
+                        style: const TextStyle(
+                          fontFamily: 'Geist',
+                          fontSize: 14,
+                          color: Color(0xFF666666),
+                        ),
+                      ),
+                      if (user.phone != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          user.phone!,
+                          style: const TextStyle(
+                            fontFamily: 'Geist',
+                            fontSize: 14,
+                            color: Color(0xFF666666),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          _buildRoleChip(),
+                          const SizedBox(width: 8),
+                          if (user.isVerified)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF34C759).withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Text(
+                                'Verificado',
+                                style: TextStyle(
+                                  fontFamily: 'Geist',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFF34C759),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                // Botón de chat
+                IconButton(
+                  onPressed: onChat,
+                  icon: const Icon(
+                    Icons.chat_bubble_outline,
+                    color: Color(0xFF007AFF),
+                  ),
+                  style: IconButton.styleFrom(
+                    backgroundColor: const Color(0xFF007AFF).withOpacity(0.1),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusChip() {
+    Color color;
+    String text;
+    
+    switch (user.status) {
+      case 'active':
+        color = const Color(0xFF34C759);
+        text = 'Activo';
+        break;
+      case 'inactive':
+        color = const Color(0xFF8E8E93);
+        text = 'Inactivo';
+        break;
+      case 'suspended':
+        color = const Color(0xFFFF3B30);
+        text = 'Suspendido';
+        break;
+      default:
+        color = const Color(0xFF8E8E93);
+        text = 'Desconocido';
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontFamily: 'Geist',
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRoleChip() {
+    Color color;
+    String text;
+    
+    switch (user.role) {
+      case 'admin':
+        color = const Color(0xFFFF9500);
+        text = 'Admin';
+        break;
+      case 'moderator':
+        color = const Color(0xFF5856D6);
+        text = 'Mod';
+        break;
+      case 'user':
+        color = const Color(0xFF666666);
+        text = 'Usuario';
+        break;
+      default:
+        color = const Color(0xFF666666);
+        text = 'Usuario';
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontFamily: 'Geist',
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+class CreateUserDialog extends StatefulWidget {
+  const CreateUserDialog({super.key});
+
+  @override
+  State<CreateUserDialog> createState() => _CreateUserDialogState();
+}
+
+class _CreateUserDialogState extends State<CreateUserDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _bioController = TextEditingController();
+  
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _bioController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Container(
+        width: MediaQuery.of(context).size.width * 0.9,
+        padding: const EdgeInsets.all(24),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Nuevo Usuario',
+                style: TextStyle(
+                  fontFamily: 'Geist',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF333333),
+                ),
+              ),
+              const SizedBox(height: 24),
+              TextFormField(
+                controller: _nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Nombre',
+                  hintText: 'Ingresa el nombre',
+                  border: OutlineInputBorder(),
+                  labelStyle: TextStyle(fontFamily: 'Geist'),
+                  hintStyle: TextStyle(fontFamily: 'Geist'),
+                ),
+                style: const TextStyle(fontFamily: 'Geist'),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'El nombre es requerido';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _emailController,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  hintText: 'usuario@ejemplo.com',
+                  border: OutlineInputBorder(),
+                  labelStyle: TextStyle(fontFamily: 'Geist'),
+                  hintStyle: TextStyle(fontFamily: 'Geist'),
+                ),
+                style: const TextStyle(fontFamily: 'Geist'),
+                keyboardType: TextInputType.emailAddress,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'El email es requerido';
+                  }
+                  if (!value.contains('@')) {
+                    return 'Ingresa un email válido';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _phoneController,
+                decoration: const InputDecoration(
+                  labelText: 'Teléfono (opcional)',
+                  hintText: '+1 234 567 8900',
+                  border: OutlineInputBorder(),
+                  labelStyle: TextStyle(fontFamily: 'Geist'),
+                  hintStyle: TextStyle(fontFamily: 'Geist'),
+                ),
+                style: const TextStyle(fontFamily: 'Geist'),
+                keyboardType: TextInputType.phone,
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : () => Navigator.pop(context),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFF2F2F7),
+                        foregroundColor: const Color(0xFF666666),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        'Cancelar',
+                        style: TextStyle(
+                          fontFamily: 'Geist',
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : _createUser,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF007AFF),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              ),
+                            )
+                          : const Text(
+                              'Crear',
+                              style: TextStyle(
+                                fontFamily: 'Geist',
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _createUser() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isLoading = true);
+
+    try {
+      final userService = UserService();
+      await userService.createUser(
+        email: _emailController.text.trim(),
+        name: _nameController.text.trim(),
+        phone: _phoneController.text.trim().isNotEmpty ? _phoneController.text.trim() : null,
+      );
+
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Usuario creado exitosamente'),
+            backgroundColor: Color(0xFF34C759),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al crear usuario: $e'),
+            backgroundColor: const Color(0xFFFF3B30),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+}
